@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="LuaSandbox" inherits="RefCounted" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Runs one untrusted Lua script that reaches nothing but the host functions it is given.
+	</brief_description>
+	<description>
+		A sandbox runs one Lua 5.4 script with the base, table, string, math and utf8 libraries. The script reaches Pooly only through functions defined with [method set_function], and only plain data crosses: nil, booleans, numbers, strings, and tables of those, which arrive as [Array]s (keys exactly 1..n) or [Dictionary]s.
+		The script's chunk returns a table, its module. [method call_function] calls the module's functions and [method get_value] reads its values. Each run (the chunk, then each call) has [member instruction_budget] units to spend, and the whole state has [member memory_limit] bytes. A script that runs past either, or raises an error, fails: [method get_error] says why, its state is freed, and the sandbox refuses further calls.
+	</description>
+	<methods>
+		<method name="call_function">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<param index="1" name="args" type="Array" default="[]" />
+			<description>
+				Calls the module's function [param name] with [param args], converted to Lua values. Returns false if the call failed the script. The module must have the function: check with [method has_function]. Results are discarded.
+			</description>
+		</method>
+		<method name="get_error" qualifiers="const">
+			<return type="String" />
+			<description>
+				Why the script failed, with the Lua traceback, or an empty string while it hasn't.
+			</description>
+		</method>
+		<method name="get_memory_used" qualifiers="const">
+			<return type="int" />
+			<description>
+				Bytes the Lua state holds.
+			</description>
+		</method>
+		<method name="get_value">
+			<return type="Variant" />
+			<param index="0" name="name" type="String" />
+			<description>
+				The module's value [param name], as plain data. A value that isn't plain data, such as a function, fails the script.
+			</description>
+		</method>
+		<method name="has_function">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<description>
+				Whether the module's value [param name] is a function.
+			</description>
+		</method>
+		<method name="load_script">
+			<return type="bool" />
+			<param index="0" name="source" type="String" />
+			<param index="1" name="chunk_name" type="String" />
+			<description>
+				Compiles [param source] (text only) and runs it; it must return a table, which becomes the module. [param chunk_name] names it in error messages. Returns false if the script failed. A sandbox loads one script.
+			</description>
+		</method>
+		<method name="raise_error">
+			<return type="void" />
+			<param index="0" name="message" type="String" />
+			<description>
+				Called by a host function while the script calls it: once the function returns, the script gets a Lua error at its call, prefixed with the function's path.
+			</description>
+		</method>
+		<method name="set_function">
+			<return type="void" />
+			<param index="0" name="path" type="String" />
+			<param index="1" name="callable" type="Callable" />
+			<description>
+				Defines a global function, or one in nested tables for a dotted [param path] such as [code]"pooly.midi.send"[/code]. The script's arguments reach [param callable] as plain data, and its return value goes back as a Lua value. A call with the wrong number or type of arguments raises a Lua error in the script.
+			</description>
+		</method>
+	</methods>
+	<signals>
+		<signal name="printed">
+			<param index="0" name="text" type="String" />
+			<description>
+				The script called [code]print[/code]: its arguments, through [code]tostring[/code], joined by tabs. A handler can't call back into the sandbox.
+			</description>
+		</signal>
+	</signals>
+	<members>
+		<member name="instruction_budget" type="int" setter="set_instruction_budget" getter="get_instruction_budget" default="1000000">
+			Units one run may spend: one per VM instruction, per 8 bytes allocated, and per step of a library loop that executes no instruction.
+		</member>
+		<member name="memory_limit" type="int" setter="set_memory_limit" getter="get_memory_limit" default="33554432">
+			Bytes the Lua state may hold while the script runs.
+		</member>
+	</members>
+</class>

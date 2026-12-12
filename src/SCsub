@@ -1,0 +1,7 @@
+#!/usr/bin/env python
+
+Import("env")
+
+# lua_runtime.cpp compiles the vendored Lua sources in thirdparty/lua as one
+# C++ translation unit.
+env.add_source_files(env.library_sources, "*.cpp")
